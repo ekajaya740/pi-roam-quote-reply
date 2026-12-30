@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ekajaya.quote-response",
+	"version": "0.1.0",
+	"title": "Quote Response",
+	"description": "Quote part of an answer to reply to it: select text in a response, get a Replying-to card in the composer, and jump back to the quoted message."
+}

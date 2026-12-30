@@ -1,0 +1,169 @@
+/* The quote response plugin's styles: the "Quote" pill over a selection and the "Replying to Pi" card at the top of the
+ * composer's field (the hooks into the transcript's and the composer's own markup are in quote-response.css). */
+
+/* The pill over the selection: an inverse pill with a reply icon and "Quote", above the selection (below near the top
+ * of the viewport). */
+.pill {
+	position: fixed;
+	z-index: 1000;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 7px 13px 7px 10px;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-background-canvas);
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1;
+	letter-spacing: 0.01em;
+	cursor: pointer;
+	box-shadow: var(--semantic-shadow-popup);
+	transform: translate(-50%, -100%);
+	user-select: none;
+	-webkit-user-select: none;
+	animation: quote-response-pill 160ms cubic-bezier(0.2, 0.9, 0.3, 1.18);
+}
+
+.pill:hover {
+	background: var(--semantic-color-background-fill-inverse-hover);
+}
+
+.pill[data-below] {
+	transform: translate(-50%, 0);
+	animation-name: quote-response-pill-below;
+}
+
+@keyframes quote-response-pill {
+	from {
+		opacity: 0;
+		transform: translate(-50%, calc(-100% + 4px)) scale(0.9);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, -100%) scale(1);
+	}
+}
+
+@keyframes quote-response-pill-below {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -4px) scale(0.9);
+	}
+	to {
+		opacity: 1;
+		transform: translate(-50%, 0) scale(1);
+	}
+}
+
+/* The "Replying to Pi" card: at the top of the composer's field, the accent bar, the quoted snippet and the ×. */
+.card {
+	display: flex;
+	align-items: stretch;
+	gap: 10px;
+	padding: 8px 6px 8px 10px;
+	background: var(--semantic-color-background-surface);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-medium);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+	animation: quote-response-card 180ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+
+@keyframes quote-response-card {
+	from {
+		opacity: 0;
+		transform: translateY(4px) scale(0.985);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.bar {
+	flex: none;
+	inline-size: 3px;
+	border-radius: 3px;
+	background: var(--semantic-color-background-fill-primary);
+}
+
+.body {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	text-align: start;
+	font: inherit;
+	cursor: pointer;
+}
+
+.eyebrow {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: 0.01em;
+	color: var(--semantic-color-text-secondary);
+}
+
+.body:hover .eyebrow {
+	color: var(--semantic-color-text-primary);
+}
+
+.snippet {
+	font-family: var(--semantic-font-family-ui);
+	font-size: 0.84375rem;
+	line-height: 1.45;
+	color: var(--semantic-color-text-primary);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+.close {
+	flex: none;
+	align-self: center;
+	inline-size: 26px;
+	block-size: 26px;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}
+
+.close:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-icon-primary);
+}
+
+.body:focus-visible,
+.close:focus-visible,
+.pill:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pill,
+	.pill[data-below],
+	.card {
+		animation: none;
+	}
+}

@@ -1,0 +1,37 @@
+/* Hooks into the transcript's and the composer's own markup (global: not CSS module classes). */
+
+/* The reply chip is the reply's data, never drawn in the field: the card shows it. */
+[data-chip-id^="quote:reply:"] {
+	display: none;
+}
+
+/* The row under the composer's frame (the `below` slot) holding only this part's invisible anchor leaves the layout. */
+[data-composer-below]:has(> :only-child > [data-quote-response-anchor]:only-child) {
+	display: none;
+}
+
+/* The quoted passage stays marked in the answer while its reply is open. */
+::highlight(quote-response-source) {
+	background-color: var(--semantic-color-background-fill-ghost-information-active);
+}
+
+/* The quoted message, after a press on the card: a soft accent wash that fades out. */
+[data-quote-response-flash] {
+	animation: quote-response-flash 1.1s ease-out;
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+@keyframes quote-response-flash {
+	from {
+		background-color: var(--semantic-color-background-fill-ghost-information-active);
+	}
+	to {
+		background-color: transparent;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-quote-response-flash] {
+		animation: none;
+	}
+}

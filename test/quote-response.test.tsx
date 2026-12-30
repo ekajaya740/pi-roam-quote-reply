@@ -1,0 +1,127 @@
+// The quote response part in a real page on a real Pi (`componentPage`): selecting text in an answer floats the pill,
+// pressing it draws the reply card at the top of the composer and puts the quote chip in the draft, the card's body
+// flashes the quoted message, its × drops the quote and keeps the reply, and a send carries the quote as a blockquote.
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
+import { Composer } from "@earendil-works/pi-roam/v1/web/transcript";
+
+/** Selects the characters `[from, to)` of the text node under `element`, and tells the page. */
+function select(element: Element, from: number, to: number): void {
+	const node = element.firstChild;
+	assert.ok(node !== null && node.nodeType === Node.TEXT_NODE, "a text node");
+	const range = document.createRange();
+	range.setStart(node, from);
+	range.setEnd(node, to);
+	const selection = window.getSelection();
+	assert.ok(selection !== null);
+	selection.removeAllRanges();
+	selection.addRange(range);
+	document.dispatchEvent(new Event("selectionchange"));
+}
+
+/** Waits (a few seconds at most) until `probe` gives a value, and gives it. */
+async function until<T>(probe: () => T | null | undefined | false, why: string): Promise<T> {
+	const start = Date.now();
+	for (;;) {
+		const value = probe();
+		if (value !== null && value !== undefined && value !== false) return value;
+		if (Date.now() - start > 5000) throw new Error(`timed out waiting for ${why}`);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
+}
+
+/** The field's words: without its chips (hidden, their own text) and the zero-width spaces around them. */
+function said(): string {
+	const prompt = document.querySelector("[data-message]");
+	if (prompt === null) return "";
+	const copy = prompt.cloneNode(true) as HTMLElement;
+	for (const host of copy.querySelectorAll("[data-chip-id]")) host.remove();
+	return (copy.textContent ?? "").replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+}
+
+const byLabel = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+
+it("quotes a selection into the composer, goes to the message, and drops the quote", async () => {
+	const page = await componentPage({ as: "participant" });
+	const sent: unknown[] = [];
+	page.render(
+		<div>
+			<article data-transcript-answer="final">
+				<p id="answer-text">The parser walks the text line by line.</p>
+			</article>
+			<Composer
+				draft="quote-response-test"
+				where={{ workspace: page.pi }}
+				send={async (parts) => {
+					sent.push(parts);
+				}}
+			/>
+		</div>,
+	);
+	await page.loaded();
+
+	const answer = document.getElementById("answer-text");
+	assert.ok(answer !== null);
+	select(answer, 0, 16);
+
+	// The pill floats over the selection; pressing it quotes into the draft.
+	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill");
+	await page.user.click(pill);
+
+	// The card draws at the top of the field's frame, the chip is in the draft, the field holds no words yet.
+	const card = await until(
+		() => document.querySelector<HTMLElement>("[data-quote-response-card] .body, [data-quote-response-card] button"),
+		"the card",
+	);
+	const box = card.closest("[data-quote-response-card]") ?? card;
+	assert.match(box.textContent ?? "", /Replying to Pi/);
+	assert.match(box.textContent ?? "", /The parser walks/);
+	const field = document.querySelector("[data-composer-field]");
+	assert.ok(field?.contains(box) === true, "the card is in the field's frame");
+	assert.ok(document.querySelector("[data-chip-id^='quote:reply:']") !== null, "the reply chip is in the draft");
+	assert.equal(said(), "", "the field holds no words yet");
+
+	// Type the reply under the quote.
+	await page.user.type(document.querySelector("[data-message]") as HTMLElement, "Why does that matter?");
+	await until(() => said() === "Why does that matter?", "the reply typed");
+
+	// Pressing the card goes to the quoted message (it flashes).
+	const body = await until(() => byLabel("Go to quoted message"), "the card's body");
+	await page.user.click(body);
+	await until(() => document.querySelector("[data-quote-response-flash]") !== null, "the answer flashes");
+
+	// A send carries the quote as a Markdown blockquote in its own paragraph, before the reply.
+	await page.user.keyboard("{Enter}");
+	await until(() => sent.length === 1, "the send");
+	assert.deepEqual(sent[0], ["> The parser walks\n\nWhy does that matter?"]);
+	await until(() => document.querySelector("[data-chip-id^='quote:reply:']") === null, "the chip gone");
+
+	// Quote again, then the card's × drops the quote and keeps the words.
+	select(answer, 0, 16);
+	const again = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill again");
+	await page.user.click(again);
+	await until(() => byLabel("Remove quote"), "the card again");
+	await page.user.type(document.querySelector("[data-message]") as HTMLElement, "Typed");
+	await until(() => said() === "Typed", "the words typed");
+	await page.user.click(await until(() => byLabel("Remove quote"), "the remove button"));
+	await until(() => document.querySelector("[data-quote-response-card]") === null, "the card gone");
+	await until(() => document.querySelector("[data-chip-id^='quote:reply:']") === null, "the chip gone");
+	await until(() => said() === "Typed", "the words kept");
+});
+
+it("shows no pill for a selection outside an answer", async () => {
+	const page = await componentPage({ as: "participant" });
+	page.render(
+		<div>
+			<p id="loose">Loose words, no answer here.</p>
+			<Composer draft="quote-response-test-2" where={{ workspace: page.pi }} send={async () => {}} />
+		</div>,
+	);
+	await page.loaded();
+	const loose = document.getElementById("loose");
+	assert.ok(loose !== null);
+	select(loose, 0, 5);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	assert.ok(document.querySelector("[data-quote-response-pill]") === null, "no pill outside an answer");
+});
