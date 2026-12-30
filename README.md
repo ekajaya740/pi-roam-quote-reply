@@ -1,18 +1,41 @@
 # Quote Response
 
-Quote part of an answer to reply to it. Select text inside an assistant's answer in Pi Roam and a small **Quote** pill
+Quote part of an answer to reply to it, in Pi Roam. Select text inside an assistant's answer and a small **Quote** pill
 floats over the selection. Press it and a **Replying to Pi** card appears at the top of the composer with the quoted
 snippet. Type your reply below it and send.
 
-- The quoted passage stays softly highlighted in the answer while your reply is open.
-- Press the card (anywhere but its ×) to scroll back to the quoted message; it flashes.
-- Press × (or Backspace in the empty field) to drop the quote and keep what you typed.
-- On send, the quote goes out as a Markdown blockquote (every line `> `, blank lines `>`), and your message bubble
-  shows it as a quote reference above your words.
+## What it does
+
+- **The Quote pill**: selecting text wholly inside one answer floats a pill over the selection (an inverse pill with a
+  reply icon). It stays within the visible part of the window, clear of an on-screen keyboard, and hides when a press
+  lands elsewhere.
+- **The "Replying to Pi" card**: a surface card at the top of the composer's field — 3px accent bar, the eyebrow, the
+  quoted snippet (two lines), and a ×. The quoted passage stays softly highlighted in the answer while the reply is
+  open.
+- **Go to the message**: press the card (anywhere but its ×) to scroll the quoted message to the top of the view; it
+  flashes with an accent wash. After a reload it finds the answer by its text.
+- **Drop the quote**: × removes the quote and keeps what you typed. Backspace in the empty field removes it too.
+- **Send**: the quote goes out as a Markdown blockquote in its own paragraph (every line `> `, blank lines `>`),
+  before your reply; the message bubble shows it as a quote reference above your words. A selection wholly inside a
+  code block is fenced inside the quote.
+- **Phone**: while the reply card is open the composer stays in view above the on-screen keyboard; the pill is placed
+  against the visual viewport.
+- **Theme**: the colours follow Pi Roam's light and dark themes (semantic tokens; the theme's information colour for
+  the accent bar, the source highlight and the flash).
 - Works in the coding app's session frame, the session's own view and a subagent's pane; each composer quotes into its
   own conversation. Nothing shows for a reader without Send.
 
-The plugin is web-only: one composer part (`slot: "below"`), no server, no agent tool.
+The plugin is web-only: one composer part (`slot: "below"`), no server, no agent tool. The quote is the transcript's
+own quote chip (`kind: "quote"`), so undo, Backspace-removal, the draft kept across page loads and the send all work as
+for a quoted whole answer; the plugin hides the chip in the field and draws the card in its place.
+
+## Install
+
+In Pi Roam: **Plugins → Add plugin** → `git:github.com/ekajaya740/pi-roam-quote-response`, or from a terminal:
+
+```sh
+pi-roam plugin install git:github.com/ekajaya740/pi-roam-quote-response
+```
 
 ## Develop
 
