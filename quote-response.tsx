@@ -129,6 +129,7 @@ export function QuoteResponse() {
 	const chipOffset = Composer.useValue<ReplyChip, number>(replyChipOffset);
 	const anchor = useRef<HTMLSpanElement>(null);
 	const field = useRef<HTMLElement | null>(null);
+	const panel = useRef<HTMLElement | null>(null);
 	const [cardHost, setCardHost] = useState<HTMLElement | null>(null);
 	const [pill, setPill] = useState<Placement | null>(null);
 	const selected = useRef<Range | null>(null);
@@ -141,16 +142,18 @@ export function QuoteResponse() {
 		// The anchor is in the row under the frame (`below`), beside the panel (not inside it): the panel is found
 		// from the row's parent, and the field (Elanor's input group) from the panel.
 		const row = anchor.current?.closest("[data-composer-below]") ?? null;
-		const panel = row?.parentElement?.querySelector("[data-composer]") ?? null;
-		const frame = panel?.querySelector<HTMLElement>("[data-composer-field]") ?? null;
-		if (frame === null) return;
+		const panelElement = row?.parentElement?.querySelector<HTMLElement>("[data-composer]") ?? null;
+		const frame = panelElement?.querySelector<HTMLElement>("[data-composer-field]") ?? null;
+		if (frame === null || panelElement === null) return;
 		field.current = frame;
+		panel.current = panelElement;
 		const host = document.createElement("div");
 		host.setAttribute("data-quote-response-host", "");
 		frame.insertBefore(host, frame.firstChild);
 		setCardHost(host);
 		return () => {
 			field.current = null;
+			panel.current = null;
 			host.remove();
 			setCardHost(null);
 		};
@@ -179,6 +182,37 @@ export function QuoteResponse() {
 		actions.focus({ at: "end" });
 	}, [chipOffset, actions]);
 
+	// On a phone the on-screen keyboard takes the lower part of the window: while the reply card is open the composer
+	// stays in view above it. Where the browser shrinks the layout viewport for the keyboard (Android), nothing moves;
+	// where the keyboard lies over it (iOS), the panel lifts by the overlap. The field is also scrolled into view in any
+	// scroller it sits in (a phone's session strip scrolls its views).
+	useEffect(() => {
+		if (chip === undefined) return;
+		const adjust = () => {
+			const frame = field.current;
+			const panelElement = panel.current;
+			if (frame === null || panelElement === null) return;
+			const viewport = window.visualViewport;
+			const overlap =
+				viewport === null || viewport === undefined
+					? 0
+					: Math.max(0, window.innerHeight - (viewport.offsetTop + viewport.height));
+			panelElement.style.marginBlockEnd = overlap > 0 ? `${overlap}px` : "";
+			frame.scrollIntoView({ block: "nearest" });
+		};
+		adjust();
+		const viewport = window.visualViewport;
+		viewport?.addEventListener("resize", adjust);
+		viewport?.addEventListener("scroll", adjust);
+		window.addEventListener("resize", adjust);
+		return () => {
+			viewport?.removeEventListener("resize", adjust);
+			viewport?.removeEventListener("scroll", adjust);
+			window.removeEventListener("resize", adjust);
+			if (panel.current !== null) panel.current.style.marginBlockEnd = "";
+		};
+	}, [chip]);
+
 	// Hides the pill and forgets the range it would quote.
 	const hidePill = useCallback(() => {
 		selected.current = null;
@@ -192,9 +226,18 @@ export function QuoteResponse() {
 		const rects = range.getClientRects();
 		const last = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
 		if (last === undefined || (last.width === 0 && last.height === 0)) return false;
-		if (last.bottom < 0 || last.top > window.innerHeight) return false;
+		// The visible part of the window: the visual viewport, clear of an on-screen keyboard.
+		const viewport = window.visualViewport;
+		const visibleTop = viewport?.offsetTop ?? 0;
+		const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
+		if (last.bottom < visibleTop || last.top > visibleBottom) return false;
 		const x = Math.max(50, Math.min(window.innerWidth - 50, last.left + last.width / 2));
-		const below = last.top < 60;
+		// The pill is about 30px tall: it goes above the selection, below it near the top of the view, and is not shown
+		// when neither side has room (the keyboard right under the selection).
+		const roomAbove = last.top - 10 - visibleTop >= 34;
+		const roomBelow = visibleBottom - (last.bottom + 10) >= 34;
+		if (!roomAbove && !roomBelow) return false;
+		const below = last.top - visibleTop < 60 ? roomBelow : !roomAbove;
 		const y = below ? last.bottom + 10 : last.top - 10;
 		const previous = placed.current;
 		if (previous !== null && previous.x === x && previous.y === y && previous.below === below) return true;

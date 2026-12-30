@@ -10,9 +10,10 @@
 	display: none;
 }
 
-/* The quoted passage stays marked in the answer while its reply is open. */
+/* The quoted passage stays marked in the answer while its reply is open: a soft tint of the theme's information
+ * colour (blue-600 in light, blue-300 in dark). */
 ::highlight(quote-response-source) {
-	background-color: var(--semantic-color-background-fill-ghost-information-active);
+	background-color: color-mix(in oklch, var(--semantic-color-icon-information) 22%, transparent);
 }
 
 /* The quoted message, after a press on the card: a soft accent wash that fades out. */
@@ -23,7 +24,7 @@
 
 @keyframes quote-response-flash {
 	from {
-		background-color: var(--semantic-color-background-fill-ghost-information-active);
+		background-color: color-mix(in oklch, var(--semantic-color-icon-information) 22%, transparent);
 	}
 	to {
 		background-color: transparent;
