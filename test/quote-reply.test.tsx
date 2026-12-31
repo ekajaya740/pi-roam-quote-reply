@@ -1,4 +1,4 @@
-// The quote response part in a real page on a real Pi (`componentPage`): selecting text in an answer floats the pill,
+// The quote reply part in a real page on a real Pi (`componentPage`): selecting text in an answer floats the pill,
 // pressing it draws the reply card at the top of the composer and puts the quote chip in the draft, the card's body
 // flashes the quoted message, its × drops the quote and keeps the reply, and a send carries the quote as a blockquote.
 import assert from "node:assert/strict";
@@ -51,7 +51,7 @@ it("quotes a selection into the composer, goes to the message, and drops the quo
 				<p id="answer-text">The parser walks the text line by line.</p>
 			</article>
 			<Composer
-				draft="quote-response-test"
+				draft="quote-reply-test"
 				where={{ workspace: page.pi }}
 				send={async (parts) => {
 					sent.push(parts);
@@ -66,15 +66,15 @@ it("quotes a selection into the composer, goes to the message, and drops the quo
 	select(answer, 0, 16);
 
 	// The pill floats over the selection; pressing it quotes into the draft.
-	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill");
+	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-reply-pill]"), "the pill");
 	await page.user.click(pill);
 
 	// The card draws at the top of the field's frame, the chip is in the draft, the field holds no words yet.
 	const card = await until(
-		() => document.querySelector<HTMLElement>("[data-quote-response-card] .body, [data-quote-response-card] button"),
+		() => document.querySelector<HTMLElement>("[data-quote-reply-card] .body, [data-quote-reply-card] button"),
 		"the card",
 	);
-	const box = card.closest("[data-quote-response-card]") ?? card;
+	const box = card.closest("[data-quote-reply-card]") ?? card;
 	assert.match(box.textContent ?? "", /Replying to Pi/);
 	assert.match(box.textContent ?? "", /The parser walks/);
 	const field = document.querySelector("[data-composer-field]");
@@ -89,7 +89,7 @@ it("quotes a selection into the composer, goes to the message, and drops the quo
 	// Pressing the card goes to the quoted message (it flashes).
 	const body = await until(() => byLabel("Go to quoted message"), "the card's body");
 	await page.user.click(body);
-	await until(() => document.querySelector("[data-quote-response-flash]") !== null, "the answer flashes");
+	await until(() => document.querySelector("[data-quote-reply-flash]") !== null, "the answer flashes");
 
 	// A send carries the quote as a Markdown blockquote in its own paragraph, before the reply.
 	await page.user.keyboard("{Enter}");
@@ -99,13 +99,13 @@ it("quotes a selection into the composer, goes to the message, and drops the quo
 
 	// Quote again, then the card's × drops the quote and keeps the words.
 	select(answer, 0, 16);
-	const again = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill again");
+	const again = await until(() => document.querySelector<HTMLElement>("[data-quote-reply-pill]"), "the pill again");
 	await page.user.click(again);
 	await until(() => byLabel("Remove quote"), "the card again");
 	await page.user.type(document.querySelector("[data-message]") as HTMLElement, "Typed");
 	await until(() => said() === "Typed", "the words typed");
 	await page.user.click(await until(() => byLabel("Remove quote"), "the remove button"));
-	await until(() => document.querySelector("[data-quote-response-card]") === null, "the card gone");
+	await until(() => document.querySelector("[data-quote-reply-card]") === null, "the card gone");
 	await until(() => document.querySelector("[data-chip-id^='quote:reply:']") === null, "the chip gone");
 	await until(() => said() === "Typed", "the words kept");
 });
@@ -120,7 +120,7 @@ it("quotes a selection in a chat bubble and names its sender in the card", async
 				<p id="bubble-text">Hand me the notes before lunch.</p>
 			</article>
 			<Composer
-				draft="quote-response-test-bubble"
+				draft="quote-reply-test-bubble"
 				where={{ workspace: page.pi }}
 				send={async (parts) => {
 					sent.push(parts);
@@ -133,9 +133,9 @@ it("quotes a selection in a chat bubble and names its sender in the card", async
 	assert.ok(bubble !== null);
 	select(bubble, 0, 7);
 
-	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill");
+	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-reply-pill]"), "the pill");
 	await page.user.click(pill);
-	const box = await until(() => document.querySelector<HTMLElement>("[data-quote-response-card]"), "the card");
+	const box = await until(() => document.querySelector<HTMLElement>("[data-quote-reply-card]"), "the card");
 	assert.match(box.textContent ?? "", /Replying to Anna/);
 	assert.match(box.textContent ?? "", /Hand me/);
 
@@ -159,7 +159,7 @@ it("goes to the quoted message when a sent bubble's quote reference is pressed o
 				</blockquote>
 				<p>this seems still be a phase.</p>
 			</article>
-			<Composer draft="quote-response-test-jump" where={{ workspace: page.pi }} send={async () => {}} />
+			<Composer draft="quote-reply-test-jump" where={{ workspace: page.pi }} send={async () => {}} />
 		</div>,
 	);
 	await page.loaded();
@@ -170,14 +170,14 @@ it("goes to the quoted message when a sent bubble's quote reference is pressed o
 
 	// A press goes to the message it quotes (the answer flashes, not the reply).
 	await page.user.click(quote);
-	const flashed = await until(() => document.querySelector("[data-quote-response-flash]"), "the source flashed");
+	const flashed = await until(() => document.querySelector("[data-quote-reply-flash]"), "the source flashed");
 	assert.ok(flashed.id === "source-answer", "the quoted message flashes, not the reply holding the quote");
 
 	// Enter on the focused quote goes to it again.
-	flashed.removeAttribute("data-quote-response-flash");
+	flashed.removeAttribute("data-quote-reply-flash");
 	quote.focus();
 	await page.user.keyboard("{Enter}");
-	await until(() => document.querySelector("[data-quote-response-flash]") === flashed, "the source flashed again");
+	await until(() => document.querySelector("[data-quote-reply-flash]") === flashed, "the source flashed again");
 });
 
 it("shows no pill for a selection outside an answer", async () => {
@@ -185,7 +185,7 @@ it("shows no pill for a selection outside an answer", async () => {
 	page.render(
 		<div>
 			<p id="loose">Loose words, no answer here.</p>
-			<Composer draft="quote-response-test-2" where={{ workspace: page.pi }} send={async () => {}} />
+			<Composer draft="quote-reply-test-2" where={{ workspace: page.pi }} send={async () => {}} />
 		</div>,
 	);
 	await page.loaded();
@@ -193,5 +193,5 @@ it("shows no pill for a selection outside an answer", async () => {
 	assert.ok(loose !== null);
 	select(loose, 0, 5);
 	await new Promise((resolve) => setTimeout(resolve, 300));
-	assert.ok(document.querySelector("[data-quote-response-pill]") === null, "no pill outside an answer");
+	assert.ok(document.querySelector("[data-quote-reply-pill]") === null, "no pill outside an answer");
 });

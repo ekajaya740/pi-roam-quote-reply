@@ -1,9 +1,9 @@
 // The plugin's texts people read: the pill over a selection, the reply card at the top of the composer and the quote
 // reference in a sent message bubble.
 
-import { quoteResponsePlugin } from "./plugin.ts";
+import { quoteReplyPlugin } from "./plugin.ts";
 
-export const messages = quoteResponsePlugin.messages({
+export const messages = quoteReplyPlugin.messages({
 	en: {
 		/** The pill that floats over a selection in a message (an answer or a bubble). */
 		quote: "Quote",

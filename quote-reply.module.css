@@ -1,5 +1,5 @@
-/* The quote response plugin's styles: the "Quote" pill over a selection and the "Replying to Pi" card at the top of the
- * composer's field (the hooks into the transcript's and the composer's own markup are in quote-response.css). */
+/* The quote reply plugin's styles: the "Quote" pill over a selection and the "Replying to Pi" card at the top of the
+ * composer's field (the hooks into the transcript's and the composer's own markup are in quote-reply.css). */
 
 /* The pill over the selection: an inverse pill with a reply icon and "Quote", above the selection (below near the top
  * of the viewport). */
@@ -24,7 +24,7 @@
 	transform: translate(-50%, -100%);
 	user-select: none;
 	-webkit-user-select: none;
-	animation: quote-response-pill 160ms cubic-bezier(0.2, 0.9, 0.3, 1.18);
+	animation: quote-reply-pill 160ms cubic-bezier(0.2, 0.9, 0.3, 1.18);
 }
 
 .pill:hover {
@@ -33,10 +33,10 @@
 
 .pill[data-below] {
 	transform: translate(-50%, 0);
-	animation-name: quote-response-pill-below;
+	animation-name: quote-reply-pill-below;
 }
 
-@keyframes quote-response-pill {
+@keyframes quote-reply-pill {
 	from {
 		opacity: 0;
 		transform: translate(-50%, calc(-100% + 4px)) scale(0.9);
@@ -47,7 +47,7 @@
 	}
 }
 
-@keyframes quote-response-pill-below {
+@keyframes quote-reply-pill-below {
 	from {
 		opacity: 0;
 		transform: translate(-50%, -4px) scale(0.9);
@@ -68,10 +68,10 @@
 	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
 	border-radius: var(--semantic-dimension-radius-medium);
 	box-shadow: light-dark(0 1px 2px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4));
-	animation: quote-response-card 180ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
+	animation: quote-reply-card 180ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
 }
 
-@keyframes quote-response-card {
+@keyframes quote-reply-card {
 	from {
 		opacity: 0;
 		transform: translateY(4px) scale(0.985);

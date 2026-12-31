@@ -1,4 +1,4 @@
-// The quote response part of a composer. Selecting text inside any message (an answer or a chat bubble) floats a
+// The quote reply part of a composer. Selecting text inside any message (an answer or a chat bubble) floats a
 // "Quote" pill beside the selection; pressing it puts a reply chip in the draft and draws the "Replying to …" card at
 // the top of the composer's field, keeping the quoted passage softly highlighted in the message. Pressing the card
 // goes to the quoted message; its × drops the quote and keeps the reply. Sending is the composer's own: the chip
@@ -14,8 +14,8 @@ import { CloseIcon, createPortal, ReplyIcon, useMessages } from "@earendil-works
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messages } from "./messages.ts";
 import { collapse, isReplyChip, labelOf, quoteMarkdown, REPLY_CHIP_PREFIX, type ReplyChip } from "./quote-markdown.ts";
-import "./quote-response.css";
-import styles from "./quote-response.module.css";
+import "./quote-reply.css";
+import styles from "./quote-reply.module.css";
 
 /** Where the pill sits: viewport coordinates of the point it is anchored to, and whether it hangs below the selection. */
 type Placement = { readonly x: number; readonly y: number; readonly below: boolean };
@@ -30,14 +30,14 @@ const sources = new Map<
 >();
 
 /** The CSS Custom Highlight's name: the quoted passage marked while its reply is open. */
-const HIGHLIGHT = "quote-response-source";
+const HIGHLIGHT = "quote-reply-source";
 
 /** The attribute that flashes the quoted message after a press on the card or on a quote reference. */
-const FLASH = "data-quote-response-flash";
+const FLASH = "data-quote-reply-flash";
 
 /** A quote reference in a sent message bubble (the transcript's `Message.Quote`), and the attribute the plugin adds to it. */
 const QUOTED = "[data-transcript-quoted]";
-const QUOTE_LINK = "data-quote-response-link";
+const QUOTE_LINK = "data-quote-reply-link";
 
 /** The messages a reply may quote and go back to: the agent's answers and every message bubble. */
 const MESSAGES = "[data-transcript-answer], [data-transcript-user]";
@@ -180,11 +180,11 @@ function keepFocus(event: { preventDefault(): void }): void {
 }
 
 /**
- * The composer's quote response part. Drawn inside the composer's root (Elanor's `Composer.Root`), so it reads and
+ * The composer's quote reply part. Drawn inside the composer's root (Elanor's `Composer.Root`), so it reads and
  * writes the draft through Elanor's own composer actions: the chip is inserted at the draft's start, replaced when a
  * second passage is quoted, and removed by the card's ×.
  */
-export function QuoteResponse() {
+export function QuoteReply() {
 	const { t } = useMessages(messages);
 	const actions = Composer.useActions<ReplyChip>();
 	const chip = Composer.useValue<ReplyChip, ReplyChip | undefined>(selectReplyChip);
@@ -211,7 +211,7 @@ export function QuoteResponse() {
 		field.current = frame;
 		panel.current = panelElement;
 		const host = document.createElement("div");
-		host.setAttribute("data-quote-response-host", "");
+		host.setAttribute("data-quote-reply-host", "");
 		frame.insertBefore(host, frame.firstChild);
 		setCardHost(host);
 		return () => {
@@ -411,7 +411,7 @@ export function QuoteResponse() {
 		// A press anywhere but the pill puts it away (the press may also start a new selection, which shows it anew).
 		const onPointerDown = (event: PointerEvent) => {
 			const target = event.target instanceof Element ? event.target : null;
-			if (target?.closest("[data-quote-response-pill]") != null) return;
+			if (target?.closest("[data-quote-reply-pill]") != null) return;
 			if (placed.current !== null || selected.current !== null) hidePill();
 		};
 		document.addEventListener("selectionchange", readSelection);
@@ -473,10 +473,10 @@ export function QuoteResponse() {
 
 	return (
 		<>
-			<span ref={anchor} hidden data-quote-response-anchor="" />
+			<span ref={anchor} hidden data-quote-reply-anchor="" />
 			{cardHost !== null && chip !== undefined
 				? createPortal(
-						<div className={styles.card} data-quote-response-card="">
+						<div className={styles.card} data-quote-reply-card="">
 							<span className={styles.bar} aria-hidden="true" />
 							<button
 								type="button"
@@ -513,7 +513,7 @@ export function QuoteResponse() {
 							className={styles.pill}
 							style={{ left: pill.x, top: pill.y }}
 							data-below={pill.below ? "" : undefined}
-							data-quote-response-pill=""
+							data-quote-reply-pill=""
 							onMouseDown={keepFocus}
 							onClick={quote}
 						>

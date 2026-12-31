@@ -1,4 +1,4 @@
-# Quote Response
+# Quote Reply
 
 Quote part of a message to reply to it, in Pi Roam. Select text inside any message — an assistant's answer or a chat
 bubble — and a small **Quote** pill floats over the selection. Press it and a **Replying to …** card appears at the top

@@ -10,7 +10,8 @@
 
 ### Changed
 
-- Renamed the package and repository to `pi-roam-quote-reply`.
+- Renamed the package and repository to `pi-roam-quote-reply`, and the plugin to `ekajaya.quote-reply`
+  ("Quote Reply").
 
 ## [0.1.0]
 
