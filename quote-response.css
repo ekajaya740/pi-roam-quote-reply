@@ -16,7 +16,7 @@
 	background-color: color-mix(in oklch, var(--semantic-color-icon-information) 22%, transparent);
 }
 
-/* The quoted message, after a press on the card: a soft accent wash that fades out. */
+/* The quoted message, after a press on the card or a quote reference: a soft accent wash that fades out. */
 [data-quote-response-flash] {
 	animation: quote-response-flash 1.1s ease-out;
 	border-radius: var(--semantic-dimension-radius-medium);
@@ -31,8 +31,33 @@
 	}
 }
 
+/* A quote reference in a sent message bubble goes to the message it quotes: a press (or Enter or Space) scrolls it
+ * into view and flashes it. The transcript draws it as a plain blockquote; the plugin makes it look and behave as a
+ * control. */
+[data-transcript-user] [data-transcript-quoted] {
+	cursor: pointer;
+	transition: background-color 120ms ease;
+}
+
+[data-transcript-user] [data-transcript-quoted]:hover {
+	background-color: color-mix(
+		in oklch,
+		var(--semantic-color-text-primary) 7%,
+		var(--semantic-color-background-surface)
+	);
+}
+
+[data-transcript-user] [data-transcript-quoted]:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	[data-quote-response-flash] {
 		animation: none;
+	}
+
+	[data-transcript-user] [data-transcript-quoted] {
+		transition: none;
 	}
 }

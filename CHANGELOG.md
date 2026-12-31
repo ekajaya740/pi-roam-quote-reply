@@ -1,3 +1,13 @@
+## [0.2.0]
+
+### Added
+
+- Reply to any message: select text in an assistant's answer or a chat bubble; the reply card names who is quoted
+  ("Replying to Pi", or the bubble's sender).
+- Go to the quoted message from a sent reply: press the quote reference in the message bubble to scroll the quoted
+  message to the top of the view and flash it (Enter or Space on it from the keyboard too). It finds the message by its
+  words, also after a reload.
+
 ## [0.1.0]
 
 ### Added

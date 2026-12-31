@@ -110,6 +110,76 @@ it("quotes a selection into the composer, goes to the message, and drops the quo
 	await until(() => said() === "Typed", "the words kept");
 });
 
+it("quotes a selection in a chat bubble and names its sender in the card", async () => {
+	const page = await componentPage({ as: "participant" });
+	const sent: unknown[] = [];
+	page.render(
+		<div>
+			<article data-transcript-user="person">
+				<div data-transcript-sender="person">Anna</div>
+				<p id="bubble-text">Hand me the notes before lunch.</p>
+			</article>
+			<Composer
+				draft="quote-response-test-bubble"
+				where={{ workspace: page.pi }}
+				send={async (parts) => {
+					sent.push(parts);
+				}}
+			/>
+		</div>,
+	);
+	await page.loaded();
+	const bubble = document.getElementById("bubble-text");
+	assert.ok(bubble !== null);
+	select(bubble, 0, 7);
+
+	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-response-pill]"), "the pill");
+	await page.user.click(pill);
+	const box = await until(() => document.querySelector<HTMLElement>("[data-quote-response-card]"), "the card");
+	assert.match(box.textContent ?? "", /Replying to Anna/);
+	assert.match(box.textContent ?? "", /Hand me/);
+
+	await page.user.type(document.querySelector("[data-message]") as HTMLElement, "Soon.");
+	await until(() => said() === "Soon.", "the reply typed");
+	await page.user.keyboard("{Enter}");
+	await until(() => sent.length === 1, "the send");
+	assert.deepEqual(sent[0], ["> Hand me\n\nSoon."]);
+});
+
+it("goes to the quoted message when a sent bubble's quote reference is pressed or pressed from the keyboard", async () => {
+	const page = await componentPage({ as: "participant" });
+	page.render(
+		<div>
+			<article data-transcript-answer="final" id="source-answer">
+				<p>Left: Phase 6 — the surfacesJob page detail.</p>
+			</article>
+			<article aria-label="You" data-transcript-user="own">
+				<blockquote data-transcript-quoted="">
+					<div>Left: Phase 6 — the surfacesJob page detail.</div>
+				</blockquote>
+				<p>this seems still be a phase.</p>
+			</article>
+			<Composer draft="quote-response-test-jump" where={{ workspace: page.pi }} send={async () => {}} />
+		</div>,
+	);
+	await page.loaded();
+
+	// The quote reference is marked as a control (a button, focusable) as the plugin sees it draw.
+	const quote = await until(() => document.querySelector<HTMLElement>("[data-transcript-quoted]"), "the quote");
+	await until(() => quote.getAttribute("role") === "button" && quote.tabIndex === 0, "the quote marked");
+
+	// A press goes to the message it quotes (the answer flashes, not the reply).
+	await page.user.click(quote);
+	const flashed = await until(() => document.querySelector("[data-quote-response-flash]"), "the source flashed");
+	assert.ok(flashed.id === "source-answer", "the quoted message flashes, not the reply holding the quote");
+
+	// Enter on the focused quote goes to it again.
+	flashed.removeAttribute("data-quote-response-flash");
+	quote.focus();
+	await page.user.keyboard("{Enter}");
+	await until(() => document.querySelector("[data-quote-response-flash]") === flashed, "the source flashed again");
+});
+
 it("shows no pill for a selection outside an answer", async () => {
 	const page = await componentPage({ as: "participant" });
 	page.render(
