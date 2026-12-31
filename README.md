@@ -9,6 +9,9 @@ of the composer with the quoted snippet. Type your reply below it and send.
 - **The Quote pill**: selecting text wholly inside one message (an answer or a chat bubble) floats a pill over the
   selection (an inverse pill with a reply icon). It stays within the visible part of the window, clear of an on-screen
   keyboard, and hides when a press lands elsewhere.
+- **Reply arrow under your own messages**: a small reply arrow sits under each message you sent; pressing it quotes the
+  whole bubble (its paragraphs as lines) into the composer card, naming you ("Replying to You"), as selecting all its
+  words does.
 - **The "Replying to …" card**: a surface card at the top of the composer's field — 3px accent bar, the eyebrow (the
   agent's answer as "Replying to Pi", a chat bubble by its sender's name or "Replying to message"), the quoted snippet
   (two lines), and a ×. The quoted passage stays softly highlighted in the message while the reply is open.

@@ -153,8 +153,32 @@
 	color: var(--semantic-color-icon-primary);
 }
 
+/* The reply arrow under the reader's own message bubble: a quiet icon that lights up on hover, as an answer's foot
+ * actions do. */
+.action {
+	display: inline-grid;
+	place-items: center;
+	inline-size: 26px;
+	block-size: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.action:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-icon-primary);
+}
+
 .body:focus-visible,
 .close:focus-visible,
+.action:focus-visible,
 .pill:focus-visible {
 	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
 	outline-offset: 0;
@@ -165,5 +189,9 @@
 	.pill[data-below],
 	.card {
 		animation: none;
+	}
+
+	.action {
+		transition: none;
 	}
 }

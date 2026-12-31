@@ -1,9 +1,10 @@
 // The quote reply part of a composer. Selecting text inside any message (an answer or a chat bubble) floats a
 // "Quote" pill beside the selection; pressing it puts a reply chip in the draft and draws the "Replying to …" card at
-// the top of the composer's field, keeping the quoted passage softly highlighted in the message. Pressing the card
-// goes to the quoted message; its × drops the quote and keeps the reply. Sending is the composer's own: the chip
-// becomes a Markdown blockquote in its own paragraph, and the bubble shows it as a quote reference. Pressing that
-// quote in the sent bubble goes to the message it quotes, as the card does.
+// the top of the composer's field, keeping the quoted passage softly highlighted in the message. Under every message
+// the reader sent there is also a reply arrow: pressing it quotes the whole bubble, as selecting all its words does.
+// Pressing the card goes to the quoted message; its × drops the quote and keeps the reply. Sending is the composer's
+// own: the chip becomes a Markdown blockquote in its own paragraph, and the bubble shows it as a quote reference.
+// Pressing that quote in the sent bubble goes to the message it quotes, as the card does.
 //
 // The chip is the reply's data: the transcript's own quote chip (`kind: "quote"`), so undo, Backspace-removal, the
 // draft kept across page loads and the send all work as for a quoted whole answer. The plugin's CSS hides it in the
@@ -41,6 +42,15 @@ const QUOTE_LINK = "data-quote-reply-link";
 
 /** The messages a reply may quote and go back to: the agent's answers and every message bubble. */
 const MESSAGES = "[data-transcript-answer], [data-transcript-user]";
+
+/** A committed message the reader sent: every own bubble with a time (queued and handed sends have none). */
+const OWN = '[data-transcript-user="own"][data-time]';
+
+/** The block elements of a message's words: a quote takes a new line between two of them. */
+const BLOCKS = "p, li, pre, h1, h2, h3, h4, h5, h6";
+
+/** The reply arrow the plugin keeps under each own message: its host in the message and its portal's key. */
+type ReplyAction = { readonly id: number; readonly message: Element; readonly host: HTMLElement };
 
 /** How much of a quoted passage's start finds its message: enough to tell it apart, short enough to match a cut. */
 const NEEDLE = 48;
@@ -148,8 +158,7 @@ function findMessageByText(text: string, pane: Element | null, from?: Element | 
 	return null;
 }
 
-/**
- * The name the reply card gives what it answers: `undefined` for the agent's answer ("Pi"), `null` for a bubble that
+/** The name the reply card gives what it answers: `undefined` for the agent's answer ("Pi"), `null` for a bubble that
  * names no one, else its sender's name (the reader's own bubble's label, "You").
  */
 function sourceName(message: Element): string | null | undefined {
@@ -158,6 +167,50 @@ function sourceName(message: Element): string | null | undefined {
 	if (sender !== "") return sender;
 	const label = collapse(message.getAttribute("aria-label") ?? "");
 	return label === "" ? null : label;
+}
+
+/**
+ * The reader's own message `message` as a whole-bubble quote: its words (its paragraphs' lines, without the quote
+ * references it holds, its time or the plugin's own button) as Markdown, and the range over them to highlight.
+ * `null` when it has no words to quote (only pictures, or an empty body).
+ */
+function messageQuote(message: Element): { readonly markdown: string; readonly range: Range } | null {
+	const bubble = message.firstElementChild;
+	if (bubble === null) return null;
+	const nodes: Text[] = [];
+	const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+		const text = node as Text;
+		if ((text.textContent ?? "").trim() === "") continue;
+		const parent = elementOf(text);
+		if (parent === null) continue;
+		if (
+			parent.closest(QUOTED) !== null ||
+			parent.closest("[data-quote-reply-actions]") !== null ||
+			parent.closest("time") !== null ||
+			parent.closest('[aria-hidden="true"]') !== null
+		) {
+			continue;
+		}
+		nodes.push(text);
+	}
+	const first = nodes[0];
+	const last = nodes[nodes.length - 1];
+	if (first === undefined || last === undefined) return null;
+	let raw = "";
+	let block: Element | null = null;
+	for (const node of nodes) {
+		const next = elementOf(node)?.closest(BLOCKS) ?? bubble;
+		if (block !== null && next !== block) raw += "\n";
+		raw += node.textContent ?? "";
+		block = next;
+	}
+	const markdown = quoteMarkdown(raw, false);
+	if (markdown === "") return null;
+	const range = document.createRange();
+	range.setStart(first, 0);
+	range.setEnd(last, last.length);
+	return { markdown, range };
 }
 
 /** Scrolls the quoted message to the top of the view and flashes it. */
@@ -198,6 +251,9 @@ export function QuoteReply() {
 	const selected = useRef<Range | null>(null);
 	const placed = useRef<Placement | null>(null);
 	const lastChip = useRef<string | undefined>(undefined);
+	const [targets, setTargets] = useState<readonly ReplyAction[]>([]);
+	const targetIds = useRef(new WeakMap<Element, number>());
+	const nextTargetId = useRef(1);
 
 	// The card's place: the top of the field's own frame (Elanor's input group, a column: the card, the prompt, the
 	// controls), before the prompt. The container is this plugin's, removed with the part.
@@ -293,6 +349,76 @@ export function QuoteReply() {
 		observer.observe(document.body, { childList: true, subtree: true });
 		return () => observer.disconnect();
 	}, [goToLabel]);
+
+	// A reply arrow under every committed message the reader sent in this composer's pane: a small button that quotes
+	// the whole bubble into the draft, as selecting all its words does. The button is this component's, drawn through a
+	// portal into a host inside the message, kept as the list draws rows and lets them go.
+	useEffect(() => {
+		let tracked: readonly ReplyAction[] = [];
+		const sync = () => {
+			const element = anchor.current;
+			if (element === null) return;
+			const pane = paneOf(element);
+			const scope: ParentNode = pane ?? document;
+			const kept: ReplyAction[] = [];
+			let changed = false;
+			for (const message of scope.querySelectorAll(OWN)) {
+				if (paneOf(message) !== pane || message.closest("[data-transcript-handed-row]") !== null) continue;
+				if (messageQuote(message) === null) continue;
+				const previous = tracked.find((target) => target.message === message);
+				if (previous !== undefined) {
+					if (previous.host.parentElement !== message) message.append(previous.host);
+					kept.push(previous);
+					continue;
+				}
+				const host = document.createElement("div");
+				host.setAttribute("data-quote-reply-actions", "");
+				message.append(host);
+				let id = targetIds.current.get(message);
+				if (id === undefined) {
+					id = nextTargetId.current;
+					nextTargetId.current += 1;
+					targetIds.current.set(message, id);
+				}
+				kept.push({ id, message, host });
+				changed = true;
+			}
+			if (kept.length !== tracked.length) changed = true;
+			for (const previous of tracked) {
+				if (!kept.includes(previous)) previous.host.remove();
+			}
+			tracked = kept;
+			if (changed) setTargets(kept);
+		};
+		sync();
+		const observer = new MutationObserver((mutations) => {
+			for (const mutation of mutations) {
+				for (const node of mutation.addedNodes) {
+					if (node instanceof Element && (node.matches(OWN) || node.querySelector(OWN) !== null)) {
+						sync();
+						return;
+					}
+				}
+				for (const node of mutation.removedNodes) {
+					if (
+						node instanceof Element &&
+						tracked.some(
+							(target) => node === target.message || node.contains(target.message) || node === target.host,
+						)
+					) {
+						sync();
+						return;
+					}
+				}
+			}
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		return () => {
+			observer.disconnect();
+			for (const target of tracked) target.host.remove();
+			tracked = [];
+		};
+	}, []);
 
 	// A chip that leaves the draft (the card's ×, Backspace, a send) drops its source and its highlight.
 	useEffect(() => {
@@ -426,31 +552,51 @@ export function QuoteReply() {
 		};
 	}, [hidePill, placePill, readSelection]);
 
-	// Quotes the selection: a reply chip at the draft's start (replacing an earlier reply chip in place), the source
-	// remembered for the highlight and the card's jump, the caret at the end of what is written.
+	// Puts the reply chip for `message` quoting `markdown` at the draft's start (replacing an earlier reply chip in
+	// place), remembers its source for the highlight and the card's jump, and puts the caret at the end of what is
+	// written.
+	const insertReply = useCallback(
+		(message: Element, markdown: string, range: Range) => {
+			if (markdown === "") return;
+			const value = actions.getValue();
+			const existing = selectReplyChip(value);
+			const offset = replyChipOffset(value);
+			const id = `${REPLY_CHIP_PREFIX}${crypto.randomUUID()}`;
+			const next: ReplyChip = { kind: "quote", id, label: labelOf(markdown), text: markdown };
+			if (existing !== undefined) sources.delete(existing.id);
+			sources.set(id, { range: range.cloneRange(), element: message, name: sourceName(message) });
+			syncHighlight();
+			actions.insert(next, {
+				at: offset >= 0 ? { start: offset, end: offset + 1 } : { start: 0, end: 0 },
+				reason: "imperative-action",
+			});
+			actions.focus({ at: "end" });
+		},
+		[actions],
+	);
+
+	// Quotes the selection (the pill over it).
 	const quote = useCallback(() => {
 		const range = selected.current;
 		if (range === null || !range.startContainer.isConnected) return;
 		const message = messageOf(range);
 		if (message === null) return;
-		const markdown = quoteMarkdown(range.toString(), inCodeBlock(range));
-		if (markdown === "") return;
-		const value = actions.getValue();
-		const existing = selectReplyChip(value);
-		const offset = replyChipOffset(value);
-		const id = `${REPLY_CHIP_PREFIX}${crypto.randomUUID()}`;
-		const next: ReplyChip = { kind: "quote", id, label: labelOf(markdown), text: markdown };
-		if (existing !== undefined) sources.delete(existing.id);
-		sources.set(id, { range: range.cloneRange(), element: message, name: sourceName(message) });
-		syncHighlight();
-		actions.insert(next, {
-			at: offset >= 0 ? { start: offset, end: offset + 1 } : { start: 0, end: 0 },
-			reason: "imperative-action",
-		});
-		actions.focus({ at: "end" });
+		insertReply(message, quoteMarkdown(range.toString(), inCodeBlock(range)), range);
 		window.getSelection()?.removeAllRanges();
 		hidePill();
-	}, [actions, hidePill]);
+	}, [hidePill, insertReply]);
+
+	// Quotes a whole message bubble (its reply arrow under the reader's own message).
+	const quoteTarget = useCallback(
+		(message: Element) => {
+			const source = messageQuote(message);
+			if (source === null) return;
+			insertReply(message, source.markdown, source.range);
+			window.getSelection()?.removeAllRanges();
+			hidePill();
+		},
+		[hidePill, insertReply],
+	);
 
 	// Drops the quote (the card's ×): removes the chip from the draft, leaving the words written.
 	const remove = useCallback(() => {
@@ -523,6 +669,23 @@ export function QuoteReply() {
 						document.body,
 					)
 				: null}
+			{targets.map((target) =>
+				createPortal(
+					<button
+						type="button"
+						className={styles.action}
+						aria-label={t("quote")}
+						title={t("quote")}
+						data-quote-reply-action=""
+						onMouseDown={keepFocus}
+						onClick={() => quoteTarget(target.message)}
+					>
+						<ReplyIcon size={14} />
+					</button>,
+					target.host,
+					target.id,
+				),
+			)}
 		</>
 	);
 }

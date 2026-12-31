@@ -146,6 +146,55 @@ it("quotes a selection in a chat bubble and names its sender in the card", async
 	assert.deepEqual(sent[0], ["> Hand me\n\nSoon."]);
 });
 
+it("shows a reply arrow under the reader's own message and quotes the whole bubble", async () => {
+	const page = await componentPage({ as: "participant" });
+	const sent: unknown[] = [];
+	page.render(
+		<div>
+			<article aria-label="You" data-align="end" data-time="" data-transcript-user="own">
+				<div>
+					<div>
+						<p>Ship the quote reply icon under my bubbles.</p>
+						<p>And keep it quiet.</p>
+					</div>
+					<div>
+						<span aria-hidden="true" />
+						<time>14:14</time>
+					</div>
+				</div>
+			</article>
+			<Composer
+				draft="quote-reply-test-own"
+				where={{ workspace: page.pi }}
+				send={async (parts) => {
+					sent.push(parts);
+				}}
+			/>
+		</div>,
+	);
+	await page.loaded();
+
+	// The reply arrow draws in its own host inside the message, under the bubble, and names Quote.
+	const action = await until(
+		() => document.querySelector<HTMLElement>("[data-quote-reply-action]"),
+		"the reply arrow",
+	);
+	assert.equal(action.getAttribute("aria-label"), "Quote");
+	const host = action.closest("[data-quote-reply-actions]");
+	assert.ok(host !== null && host.parentElement?.getAttribute("data-transcript-user") === "own");
+
+	// Pressing it quotes the whole bubble (its paragraphs as lines) into the card, naming the reader.
+	await page.user.click(action);
+	const box = await until(() => document.querySelector("[data-quote-reply-card]"), "the card");
+	assert.match(box.textContent ?? "", /Replying to You/);
+	assert.match(box.textContent ?? "", /Ship the quote reply icon/);
+	await page.user.type(document.querySelector("[data-message]") as HTMLElement, "Will do.");
+	await until(() => said() === "Will do.", "the reply typed");
+	await page.user.keyboard("{Enter}");
+	await until(() => sent.length === 1, "the send");
+	assert.deepEqual(sent[0], ["> Ship the quote reply icon under my bubbles.\n> And keep it quiet.\n\nWill do."]);
+});
+
 it("goes to the quoted message when a sent bubble's quote reference is pressed or pressed from the keyboard", async () => {
 	const page = await componentPage({ as: "participant" });
 	page.render(

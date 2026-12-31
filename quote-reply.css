@@ -5,6 +5,18 @@
 	display: none;
 }
 
+/* The reply arrow's host under the reader's own message bubble: the message's article lays its bubble out as a grid,
+ * so the host takes the full row under it, at the bubble's end. */
+[data-transcript-user="own"][data-time] > [data-quote-reply-actions] {
+	grid-column: 1 / -1;
+	justify-self: end;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-block-start: var(--semantic-dimension-space-gap-x-small);
+	padding-inline-end: var(--semantic-dimension-space-gap-x-small);
+}
+
 /* The row under the composer's frame (the `below` slot) holding only this part's invisible anchor leaves the layout. */
 [data-composer-below]:has(> :only-child > [data-quote-reply-anchor]:only-child) {
 	display: none;
