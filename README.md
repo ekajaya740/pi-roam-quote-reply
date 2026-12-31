@@ -35,10 +35,10 @@ for a quoted whole answer; the plugin hides the chip in the field and draws the 
 
 ## Install
 
-In Pi Roam: **Plugins → Add plugin** → `git:github.com/ekajaya740/pi-roam-quote-response`, or from a terminal:
+In Pi Roam: **Plugins → Add plugin** → `git:github.com/ekajaya740/pi-roam-quote-reply`, or from a terminal:
 
 ```sh
-pi-roam plugin install git:github.com/ekajaya740/pi-roam-quote-response
+pi-roam plugin install git:github.com/ekajaya740/pi-roam-quote-reply
 ```
 
 ## Develop

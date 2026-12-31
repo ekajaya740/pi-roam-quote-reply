@@ -1,12 +1,12 @@
 {
-	"name": "pi-roam-quote-response",
+	"name": "pi-roam-quote-reply",
 	"version": "0.2.0",
 	"description": "Quote part of a message to reply to it: select text in an answer or a chat bubble, get a reply card in the composer, and jump from the reply's quote back to the quoted message.",
 	"keywords": [
 		"pi-roam-plugin"
 	],
 	"license": "MIT",
-	"repository": "github:ekajaya740/pi-roam-quote-response",
+	"repository": "github:ekajaya740/pi-roam-quote-reply",
 	"type": "module",
 	"engines": {
 		"node": ">=26.15.1"

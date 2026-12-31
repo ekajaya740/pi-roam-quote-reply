@@ -8,6 +8,10 @@
   message to the top of the view and flash it (Enter or Space on it from the keyboard too). It finds the message by its
   words, also after a reload.
 
+### Changed
+
+- Renamed the package and repository to `pi-roam-quote-reply`.
+
 ## [0.1.0]
 
 ### Added
