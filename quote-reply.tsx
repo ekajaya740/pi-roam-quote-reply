@@ -55,6 +55,15 @@ type ReplyAction = { readonly id: number; readonly message: Element; readonly ho
 /** How much of a quoted passage's start finds its message: enough to tell it apart, short enough to match a cut. */
 const NEEDLE = 48;
 
+/** The gap the pill keeps from the line of text it hangs off. */
+const PILL_GAP = 10;
+
+/**
+ * The room the pill needs above or below a line: its own height (about 28px) and its gap. The pill goes outside the
+ * selection, which holds its whole height, so a selection of one line is cleared on either side.
+ */
+const PILL_ROOM = 38;
+
 /** The reply chip in `value`, if any (the first: this plugin keeps one per draft). */
 function selectReplyChip(value: ComposerValue<ReplyChip>): ReplyChip | undefined {
 	for (const segment of value) if (typeof segment !== "string" && isReplyChip(segment)) return segment;
@@ -481,25 +490,48 @@ export function QuoteReply() {
 		setPill(null);
 	}, []);
 
-	// Places the pill at `range`'s last line (above it, or below near the top of the viewport): false when that line is
-	// not on screen.
+	// Places the pill clear of the selection: above its first line, below its last line when the top of the view has no
+	// room for it, and, for a selection taller than the view (no room on either side), above the last of its lines on
+	// screen, so the pill keeps its place in view. False when no line of the selection is on screen.
 	const placePill = useCallback((range: Range): boolean => {
-		const rects = range.getClientRects();
-		const last = rects.length > 0 ? rects[rects.length - 1] : range.getBoundingClientRect();
-		if (last === undefined || (last.width === 0 && last.height === 0)) return false;
 		// The visible part of the window: the visual viewport, clear of an on-screen keyboard.
 		const viewport = window.visualViewport;
 		const visibleTop = viewport?.offsetTop ?? 0;
 		const visibleBottom = visibleTop + (viewport?.height ?? window.innerHeight);
-		if (last.bottom < visibleTop || last.top > visibleBottom) return false;
-		const x = Math.max(50, Math.min(window.innerWidth - 50, last.left + last.width / 2));
-		// The pill is about 30px tall: it goes above the selection, below it near the top of the view, and is not shown
-		// when neither side has room (the keyboard right under the selection).
-		const roomAbove = last.top - 10 - visibleTop >= 34;
-		const roomBelow = visibleBottom - (last.bottom + 10) >= 34;
-		if (!roomAbove && !roomBelow) return false;
-		const below = last.top - visibleTop < 60 ? roomBelow : !roomAbove;
-		const y = below ? last.bottom + 10 : last.top - 10;
+		const onScreen = (line: DOMRect) => line.bottom > visibleTop && line.top < visibleBottom;
+		const fitsAbove = (line: DOMRect) => onScreen(line) && line.top - visibleTop >= PILL_ROOM;
+		const fitsBelow = (line: DOMRect) => onScreen(line) && visibleBottom - line.bottom >= PILL_ROOM;
+		// A range's rects: one per line of text (those of an empty line are dropped).
+		const lines = Array.from(range.getClientRects()).filter((line) => line.width > 0 || line.height > 0);
+		if (lines.length === 0) {
+			const only = range.getBoundingClientRect();
+			if (only.width === 0 && only.height === 0) return false;
+			lines.push(only);
+		}
+		// The pill hangs off the whole selection: its first line above, else its last line below. A selection taller than
+		// the view has room on neither side, so it hangs off the last line on screen instead.
+		const first = lines[0] as DOMRect;
+		const last = lines[lines.length - 1] as DOMRect;
+		let anchor: DOMRect;
+		let below: boolean;
+		if (fitsAbove(first)) {
+			anchor = first;
+			below = false;
+		} else if (fitsBelow(last)) {
+			anchor = last;
+			below = true;
+		} else {
+			const shown = lines.filter(onScreen);
+			const tail = shown[shown.length - 1];
+			if (tail === undefined) return false;
+			if (fitsAbove(tail)) below = false;
+			else if (fitsBelow(tail)) below = true;
+			// Neither side has room (an on-screen keyboard right under the selection): no pill.
+			else return false;
+			anchor = tail;
+		}
+		const x = Math.max(50, Math.min(window.innerWidth - 50, anchor.left + anchor.width / 2));
+		const y = below ? anchor.bottom + PILL_GAP : anchor.top - PILL_GAP;
 		const previous = placed.current;
 		if (previous !== null && previous.x === x && previous.y === y && previous.below === below) return true;
 		const next = { x, y, below };

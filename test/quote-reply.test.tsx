@@ -244,3 +244,43 @@ it("shows no pill for a selection outside an answer", async () => {
 	await new Promise((resolve) => setTimeout(resolve, 300));
 	assert.ok(document.querySelector("[data-quote-reply-pill]") === null, "no pill outside an answer");
 });
+
+it("floats the pill above a selection of several lines, clear of the highlighted words", async () => {
+	const page = await componentPage({ as: "participant" });
+	page.render(
+		<div>
+			{/* Room above the answer, so the pill has the space it takes above the selection. */}
+			<div style={{ blockSize: "220px" }} />
+			<article data-transcript-answer="final">
+				<p id="long-answer">
+					The parser walks the text line by line,
+					<br />
+					and keeps what it finds in the catalog,
+					<br />
+					so a restart reads the same words again.
+				</p>
+			</article>
+			<Composer draft="quote-reply-test-lines" where={{ workspace: page.pi }} send={async () => {}} />
+		</div>,
+	);
+	await page.loaded();
+	const text = document.getElementById("long-answer");
+	assert.ok(text !== null, "the answer");
+	const range = document.createRange();
+	range.selectNodeContents(text);
+	const selection = window.getSelection();
+	assert.ok(selection !== null);
+	selection.removeAllRanges();
+	selection.addRange(range);
+	document.dispatchEvent(new Event("selectionchange"));
+
+	const pill = await until(() => document.querySelector<HTMLElement>("[data-quote-reply-pill]"), "the pill");
+	const lines = Array.from(range.getClientRects()).filter((line) => line.height > 0);
+	assert.ok(lines.length >= 3, "the selection holds several lines");
+	const first = lines[0] as DOMRect;
+	const pillBox = pill.getBoundingClientRect();
+	// The pill hangs above the selection's first line, not inside the selection (it used to follow the last line).
+	assert.ok(pillBox.bottom <= first.top, "the pill is above the selection");
+	assert.ok(pillBox.top >= 0, "the pill is in view");
+	assert.ok(pill.hasAttribute("data-below") === false, "the pill hangs above");
+});

@@ -14,6 +14,12 @@
 - Renamed the package and repository to `pi-roam-quote-reply`, and the plugin to `ekajaya.quote-reply`
   ("Quote Reply").
 
+### Fixed
+
+- The **Quote** pill hangs clear of the selection: above its first line (not over the last line, inside the
+  highlighted words), below the selection when the top of the view has no room, and above the last line on screen for a
+  selection taller than the view.
+
 ## [0.1.0]
 
 ### Added
